@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Weight loss challenge 2027</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
+<style>
+  :root { --page:#fff; --tape:#f7e01e; --ink:#14181f; --soft:#4c5667; --notch:#a9b1bd; --lead:#b51a1e; --navy:#14305c; --field:#fff; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--page); color:var(--ink); font:400 17px/1.45 Barlow,"Avenir Next","Segoe UI",sans-serif; }
+  .wrap { max-width:640px; margin:0 auto; padding:28px 18px 64px; }
+  h1,h2,.pct { font-family:"Barlow Condensed","Avenir Next Condensed","Arial Narrow",sans-serif; font-weight:700; line-height:1; }
+  h1 { font-size:clamp(42px,13vw,64px); margin:0 0 18px; line-height:1.12; overflow-wrap:anywhere; }
+  h1 span { background:var(--tape); padding:0 .14em; box-decoration-break:clone; -webkit-box-decoration-break:clone; }
+  .slogan { background:var(--lead); color:#fff; padding:8px 12px; font-weight:500; }
+  .pot { font:700 34px/1.1 "Barlow Condensed","Avenir Next Condensed","Arial Narrow",sans-serif; margin:0 0 4px; }
+  h2 { font-size:28px; margin:0 0 8px; }
+  p { margin:0 0 14px; } .soft { color:var(--soft); }
+  .hidden { display:none !important; }
+  nav { display:flex; gap:20px; margin:0 0 26px; border-bottom:2px solid var(--notch); }
+  nav button { background:none; border:0; border-bottom:4px solid transparent; margin-bottom:-2px; padding:10px 0; color:var(--soft); font-weight:600; border-radius:0; }
+  nav button[aria-current=true] { color:var(--ink); border-color:var(--ink); }
+
+  /* the board: every person is pulled along a tape measure */
+  .axis { position:relative; height:22px; margin:22px 14px 0; font-size:14px; color:var(--soft); font-variant-numeric:tabular-nums; }
+  .axis span { position:absolute; transform:translateX(-50%); }
+  .person { border:0; margin:0 0 20px; }
+  .person summary { list-style:none; cursor:pointer; }
+  .person summary::-webkit-details-marker { display:none; }
+  .top { display:flex; align-items:baseline; gap:10px; margin-bottom:5px; }
+  .rank { min-width:20px; color:var(--soft); font-variant-numeric:tabular-nums; }
+  .name { flex:1; font-weight:600; font-size:19px; overflow-wrap:anywhere; }
+  .pct { font-size:30px; font-variant-numeric:tabular-nums; }
+  .pct.none { font:500 16px/1.4 Barlow,"Avenir Next",sans-serif; color:var(--soft); }
+  .beam { position:relative; height:32px; background:#e9ecf0; padding:0 14px; }
+  .rail { position:relative; height:100%; }
+  .tape { position:absolute; left:-14px; top:0; bottom:0; background:var(--tape); }
+  .rail i { position:absolute; top:0; width:2px; height:9px; margin-left:-1px; background:var(--ink); }
+  .rail i.big { height:17px; } .rail i.off { background:var(--notch); }
+  .poise { position:absolute; top:-3px; width:12px; height:38px; margin-left:-6px; background:var(--navy); border-radius:2px; }
+  .leader .poise { background:var(--lead); } .leader .pct { color:var(--lead); }
+  .hist { margin:12px 0 0; padding:0; list-style:none; }
+  .hist li { display:flex; justify-content:space-between; padding:7px 14px; border-bottom:1px solid var(--notch); font-variant-numeric:tabular-nums; }
+
+  form { display:grid; gap:16px; }
+  label { display:block; font-weight:500; margin-bottom:5px; }
+  .help { font-size:15px; color:var(--soft); margin:5px 0 0; }
+  input { width:100%; min-height:48px; padding:10px 12px; font:inherit; color:inherit; background:var(--field); border:1.5px solid var(--notch); border-radius:4px; }
+  button { font:600 17px/1.2 Barlow,"Avenir Next",sans-serif; cursor:pointer; min-height:48px; border-radius:4px; }
+  .go { background:var(--ink); color:#fff; border:0; padding:12px 22px; }
+  .go:disabled { opacity:.55; }
+  .plain { background:none; border:0; color:var(--ink); text-decoration:underline; text-underline-offset:3px; padding:8px 0; font-weight:500; }
+  :focus-visible { outline:3px solid var(--lead); outline-offset:2px; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:12px; } .two>div { min-width:0; }
+  .row { display:grid; grid-template-columns:1fr 120px; align-items:center; gap:12px; padding:8px 0; border-bottom:1px solid var(--notch); }
+  .row label { margin:0; font-weight:600; overflow-wrap:anywhere; } .row small { display:block; font-weight:400; font-size:15px; color:var(--soft); }
+  .row input { text-align:right; font-variant-numeric:tabular-nums; }
+  .msg { min-height:24px; margin:12px 0 0; font-weight:500; } .msg.err { color:var(--lead); }
+  section+section { margin-top:40px; }
+  .lockbox { max-width:380px; margin:0 auto; padding-top:12vh; }
+  fieldset { border:0; padding:0; margin:0; } legend { font-weight:500; margin-bottom:5px; padding:0; }
+  .stages { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .stages label { margin:0; cursor:pointer; } .stages input { position:absolute; opacity:0; width:1px; height:1px; min-height:0; }
+  .stages span { display:block; text-align:center; padding:9px 4px; border:1.5px solid var(--notch); border-radius:4px; font-weight:600; }
+  .stages small { display:block; font-weight:400; font-size:15px; }
+  .stages input:checked+span { background:var(--tape); border-color:var(--ink); } .stages input:focus-visible+span { outline:3px solid var(--lead); outline-offset:2px; }
+</style>
+</head>
+<body>
+<main class="wrap">
+
+<div id="lock" class="lockbox hidden">
+  <h1><span>Weight loss challenge 2027</span></h1>
+  <form id="lockForm">
+    <div><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required></div>
+    <button class="go">Unlock</button>
+  </form>
+  <p id="lockMsg" class="msg err" role="alert"></p>
+  <button class="plain" id="hintBtn" type="button">Need a hint?</button>
+  <p id="hintText" class="soft hidden"></p>
+</div>
+
+<div id="setup" class="hidden">
+  <h1>Set up the challenge</h1>
+  <p class="soft">You only do this once. Everything can be changed later except your own password.</p>
+  <form id="setupForm">
+    <div><label for="sName">Challenge name</label><input id="sName" required maxlength="60" value="Weight loss challenge 2027"></div>
+    <div><label for="sStart">First weigh-in</label><input id="sStart" type="date" required value="2027-01-04"></div>
+      <div><label for="sMid">Midpoint weigh-in</label><input id="sMid" type="date" required value="2027-02-01"></div>
+      <div><label for="sEnd">Final weigh-in</label><input id="sEnd" type="date" required value="2027-03-01"></div>
+      <div><label for="sFee">Entry fee per person ($)</label><input id="sFee" type="number" min="0" step="1" inputmode="numeric" required value="20"></div>
+    <div><label for="sGroup">Password for coworkers</label><input id="sGroup" required minlength="6" autocomplete="off" autocapitalize="off">
+      <p class="help">Shows the leaderboard only. Capital letters don’t matter.</p></div>
+    <div><label for="sHint">Password hint (optional)</label><input id="sHint" maxlength="100"></div>
+    <div><label for="sAdmin">Your own password</label><input id="sAdmin" type="password" required minlength="12" autocomplete="new-password">
+      <p class="help">At least 12 characters. This one opens the actual weights, so don’t share it. It can’t be reset.</p></div>
+    <div><label for="sKey">GitHub key</label><input id="sKey" type="password" required autocomplete="off">
+      <p class="help">Lets this site save weigh-ins. It is stored locked behind your own password.</p></div>
+    <button class="go">Create challenge</button>
+  </form>
+  <p id="setupMsg" class="msg" role="status"></p>
+</div>
+
+<div id="app" class="hidden">
+  <nav id="tabs" class="hidden" aria-label="Sections">
+    <button data-tab="board">Board</button><button data-tab="weigh">Weigh-in</button><button data-tab="people">People</button><button data-tab="settings">Settings</button>
+  </nav>
+
+  <div id="t-board">
+    <h1 id="title"></h1>
+    <p class="slogan">“Your body achieves what your mind believes”</p>
+    <p id="pot" class="pot"></p>
+    <p id="when"></p>
+    <div id="axis" class="axis" aria-hidden="true"></div>
+    <div id="board"></div>
+    <p id="foot" class="soft"></p>
+  </div>
+
+  <div id="t-weigh" class="hidden">
+    <h2>Weigh-in</h2>
+    <p class="soft">Leave anyone who missed it blank. To fix a mistake, change the number and save again.</p>
+    <form id="weighForm">
+      <fieldset><legend>Which weigh-in?</legend><div id="stages" class="stages"></div></fieldset>
+      <div id="wRows"></div>
+      <button class="go">Save weigh-in</button>
+    </form>
+    <p id="weighMsg" class="msg" role="status"></p>
+  </div>
+
+  <div id="t-people" class="hidden">
+    <section><h2>Add a person</h2>
+      <form id="personForm">
+        <div><label for="pName">Name or nickname</label><input id="pName" required maxlength="40" autocomplete="off"></div>
+        <div><label for="pLb">Starting weight in lb (optional)</label><input id="pLb" inputmode="decimal" autocomplete="off">
+          <p class="help">You can add names now and enter weights at the first weigh-in.</p></div>
+        <button class="go">Add person</button>
+      </form>
+      <p id="personMsg" class="msg" role="status"></p></section>
+    <section><h2>In the challenge</h2><div id="pRows"></div></section>
+  </div>
+
+  <div id="t-settings" class="hidden">
+    <h2>Settings</h2>
+    <form id="setForm">
+      <div><label for="eName">Challenge name</label><input id="eName" required maxlength="60"></div>
+      <div><label for="eStart">First weigh-in</label><input id="eStart" type="date" required></div>
+      <div><label for="eMid">Midpoint weigh-in</label><input id="eMid" type="date" required></div>
+      <div><label for="eEnd">Final weigh-in</label><input id="eEnd" type="date" required></div>
+      <div><label for="eFee">Entry fee per person ($)</label><input id="eFee" type="number" min="0" step="1" inputmode="numeric" required></div>
+      <div><label for="eGroup">Password for coworkers</label><input id="eGroup" required minlength="6" autocomplete="off" autocapitalize="off"></div>
+      <div><label for="eHint">Password hint (optional)</label><input id="eHint" maxlength="100"></div>
+      <button class="go">Save settings</button>
+    </form>
+    <p id="setMsg" class="msg" role="status"></p>
+  </div>
+  <button class="plain" id="lockBtn" type="button">Lock</button>
+</div>
+</main>
+
+<script>
+/*DEMO*/
+const FILE = 'vault.json';
+const OWNER = location.hostname.split('.')[0], REPO = location.pathname.split('/')[1];
+const $ = id => document.getElementById(id);
+const enc = new TextEncoder(), dec = new TextDecoder();
+const b64 = b => { let s = ''; for (const c of new Uint8Array(b)) s += String.fromCharCode(c); return btoa(s); };
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const show = (id, on) => $(id).classList.toggle('hidden', !on);
+const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
+const day = d => new Date(d + 'T12:00:00');
+const fmtDate = d => day(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+const say = (id, text, err) => { $(id).textContent = text; $(id).classList.toggle('err', !!err); };
+const lb = s => { const n = parseFloat(String(s).trim().replace(',', '.')); return /^\d+([.,]\d+)?$/.test(String(s).trim()) && n >= 50 && n <= 999 ? n : null; };
+
+/* The vault holds two locked boxes. "board" opens with the coworker password and has
+   names and percentages only. "admin" opens with the organizer password and has weights. */
+let stage = 'start', vault = null, admin = null, adminKey = null, board = null;
+
+const groupNorm = p => p.trim().toLowerCase();
+async function makeKey(pw, salt) {
+  const base = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: unb64(salt), iterations: 600000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+const newSalt = () => b64(crypto.getRandomValues(new Uint8Array(16)));
+async function seal(key, salt, obj) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  return { salt, iv: b64(iv), data: b64(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(JSON.stringify(obj)))) };
+}
+const open = async (key, box) => JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(box.iv) }, key, unb64(box.data))));
+
+/* What coworkers get. Gains are sent as 0, so nobody can see that someone went up. */
+const STAGES = [['start', 'Start'], ['mid', 'Midpoint'], ['end', 'Final']];
+function toBoard(a) {
+  return { name: a.name, start: a.start, mid: a.mid, end: a.end, fee: a.fee, people: a.people.map(p => ({ name: p.name,
+    pts: p.w.start == null ? [] : STAGES.filter(([k]) => p.w[k] != null).map(([k]) => [k, Math.max(0, Math.round((p.w.start - p.w[k]) / p.w.start * 10000) / 100)]) })) };
+}
+async function sealAll(a, key, salt) {
+  const gs = newSalt();
+  return { hint: a.hint || '', board: await seal(await makeKey(groupNorm(a.groupPw), gs), gs, toBoard(a)), admin: await seal(key, salt, a) };
+}
+
+async function gh(token, opts = {}) {
+  let r;
+  try { r = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/contents/${FILE}${opts.body ? '' : '?t=' + Date.now()}`,
+    { cache: 'no-store', ...opts, headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' } }); }
+  catch (e) { throw new Error('Not saved. Check your internet connection and try again.'); }
+  if (r.status === 401) throw new Error('GitHub didn’t accept the key. It may have expired.');
+  if (r.status === 403) throw new Error('The GitHub key can’t save to this site. It needs “Contents: Read and write”.');
+  if (r.status === 409) throw new Error('Someone else saved at the same moment. Try again.');
+  if (!r.ok && !(r.status === 404 && !opts.body)) throw new Error('GitHub didn’t save it (' + r.status + '). Check that the key covers this repository.');
+  return r;
+}
+const readGh = async token => {
+  const r = await gh(token);
+  if (r.status === 404) return null;
+  const j = await r.json();
+  return { sha: j.sha, vault: JSON.parse(dec.decode(unb64(j.content.replace(/\n/g, '')))) };
+};
+const writeGh = (token, v, sha, message) => gh(token, { method: 'PUT', body: JSON.stringify({ message, sha, content: b64(enc.encode(JSON.stringify(v, null, 1))) }) });
+
+/* Every change starts from the newest saved copy, so two devices don't overwrite each other. */
+async function change(fn) {
+  if (window.DEMO) { fn(admin); board = toBoard(admin); return; }
+  const cur = await readGh(admin.token);
+  if (!cur) throw new Error('The saved challenge is missing from GitHub.');
+  const a = await open(adminKey, cur.vault.admin);
+  fn(a);
+  const v = await sealAll(a, adminKey, cur.vault.admin.salt);
+  await writeGh(a.token, v, cur.sha, 'Update challenge');
+  vault = v; admin = a; board = toBoard(a);
+}
+/* Runs a save with the button disabled and the result shown. */
+async function saving(form, msgId, okText, fn) {
+  const btn = form.querySelector('.go'); btn.disabled = true; say(msgId, 'Saving…');
+  try { await change(fn); renderAll(); say(msgId, okText); return true; }
+  catch (e) { say(msgId, e.message, true); return false; }
+  finally { btn.disabled = false; }
+}
+
+async function unlock(pw) {
+  try {
+    const k = await makeKey(pw.trim(), vault.admin.salt);
+    admin = await open(k, vault.admin); adminKey = k;
+  } catch (e) { admin = null; }
+  if (admin) {
+    try { const cur = await readGh(admin.token); if (cur) { admin = await open(adminKey, cur.vault.admin); vault = cur.vault; } } catch (e) {}
+    board = toBoard(admin);
+  } else board = await open(await makeKey(groupNorm(pw), vault.board.salt), vault.board);
+  try { sessionStorage.setItem('wc-pw', pw); } catch (e) {}
+  enter();
+}
+function enter() {
+  show('lock', false); show('setup', false); show('app', true); show('tabs', !!admin);
+  stage = today() >= admin?.end ? 'end' : today() >= admin?.mid ? 'mid' : 'start';
+  renderAll(); tab(admin && !admin.people.length ? 'people' : 'board');
+}
+function tab(name) {
+  for (const t of ['board', 'weigh', 'people', 'settings']) show('t-' + t, t === name);
+  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.tab === name));
+}
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+function renderAll() { renderBoard(); if (admin) { renderWeigh(); renderPeople(); renderSettings(); } }
+
+function whenText(b) {
+  const t = today();
+  if (t <= b.start) return `First weigh-in is ${fmtDate(b.start)}, midpoint ${fmtDate(b.mid)}, final ${fmtDate(b.end)}.`;
+  if (t <= b.mid) return `Next is the midpoint weigh-in on ${fmtDate(b.mid)}. The final is ${fmtDate(b.end)}.`;
+  return t <= b.end ? `Next is the final weigh-in on ${fmtDate(b.end)}.` : `The final weigh-in was ${fmtDate(b.end)}.`;
+}
+function potText(b) {
+  const pot = '$' + (b.fee * b.people.length).toLocaleString('en-US');
+  const done = b.people.filter(p => p.pts.some(x => x[0] === 'end')), ran = b.people.filter(p => p.pts.length);
+  if (done.length && (done.length === ran.length || today() > b.end)) {
+    const best = Math.max(...done.map(p => p.pts.at(-1)[1])), win = done.filter(p => p.pts.at(-1)[1] === best);
+    if (best > 0) return win.length === 1 ? `${win[0].name} wins ${pot}` : `Tie for ${pot}: ${win.map(p => p.name).join(' and ')}`;
+  }
+  return b.people.length ? `${pot} pot, winner takes all` : `$${b.fee} per person, winner takes all`;
+}
+function renderBoard() {
+  document.title = board.name; $('title').replaceChildren(el('span', '', board.name)); $('pot').textContent = potText(board);
+  $('when').textContent = whenText(board);
+  const ppl = board.people.map(p => ({ ...p, now: p.pts.length ? p.pts.at(-1)[1] : 0 })).sort((a, b) => b.now - a.now || a.name.localeCompare(b.name));
+  const box = $('board'); box.textContent = ''; $('axis').textContent = '';
+  if (!ppl.length) { box.append(el('p', '', admin ? 'Add people to start the board.' : 'Nobody has been added yet. Check back after the first weigh-in.')); $('foot').textContent = ''; return; }
+  const max = Math.max(5, Math.ceil(ppl[0].now + 0.5)), every = max > 12 ? 5 : max > 6 ? 2 : 1;
+  for (let i = 0; i <= max; i += every) { const s = el('span', '', i + '%'); s.style.left = i / max * 100 + '%'; $('axis').append(s); }
+  ppl.forEach(p => {
+    const rank = ppl.findIndex(q => q.now === p.now) + 1, d = el('details', 'person' + (rank === 1 && p.now > 0 ? ' leader' : ''));
+    const s = el('summary'), top = el('div', 'top');
+    top.append(el('span', 'rank', p.now > 0 ? rank : ''), el('span', 'name', p.name), p.now > 0 ? el('span', 'pct', p.now.toFixed(2) + '%') : el('span', 'pct none', p.pts.length > 1 ? 'No loss yet' : p.pts.length ? 'Weighed in' : 'Not weighed yet'));
+    const beam = el('div', 'beam'), rail = el('div', 'rail');
+    const tape = el('span', 'tape'); tape.style.width = `calc(${p.now / max * 100}% + 14px)`; rail.append(tape);
+    for (let i = 0; i <= max * 2; i++) { const n = el('i', (i % 2 ? '' : 'big') + (i / 2 > p.now ? ' off' : '')); n.style.left = i / max * 50 + '%'; rail.append(n); }
+    const po = el('span', 'poise'); po.style.left = p.now / max * 100 + '%'; rail.append(po); beam.append(rail); s.append(top, beam);
+    const ul = el('ul', 'hist');
+    STAGES.forEach(([k, label]) => { const v = p.pts.find(x => x[0] === k), li = el('li');
+      li.append(el('span', '', `${label}, ${fmtDate(board[k])}`), el('span', '', !v ? 'Not weighed' : k === 'start' ? 'Weighed in' : v[1] ? v[1].toFixed(2) + '%' : 'No loss yet')); ul.append(li); });
+    d.append(s, ul); box.append(d);
+  });
+  $('foot').textContent = 'Ranked by percent of starting weight lost. Tap a name to see each weigh-in.';
+}
+
+function renderWeigh() {
+  $('stages').replaceChildren(...STAGES.map(([k, label]) => {
+    const l = el('label'), i = el('input'), s = el('span', '', label); i.type = 'radio'; i.name = 'stage'; i.value = k; i.checked = k === stage;
+    s.append(el('small', '', fmtDate(admin[k]))); l.append(i, s); return l;
+  }));
+  weighRows();
+}
+function weighRows() {
+  const box = $('wRows'); box.textContent = '';
+  if (!admin.people.length) box.append(el('p', '', 'Add people first, then their names show up here.'));
+  admin.people.forEach(p => {
+    const row = el('div', 'row'), l = el('label', '', p.name), i = el('input');
+    if (stage !== 'start') l.append(el('small', '', p.w.start == null ? 'No starting weight yet' : `Started at ${p.w.start} lb`));
+    i.id = 'w-' + p.id; l.htmlFor = i.id; i.inputMode = 'decimal'; i.autocomplete = 'off'; i.placeholder = 'lb'; i.value = p.w[stage] ?? '';
+    row.append(l, i); box.append(row);
+  });
+}
+function renderPeople() {
+  const box = $('pRows'); box.textContent = '';
+  if (!admin.people.length) box.append(el('p', 'soft', 'Nobody yet.'));
+  admin.people.forEach(p => {
+    const row = el('div', 'row'), l = el('div', '', p.name), b = el('button', 'plain', 'Remove');
+    l.style.fontWeight = 600; l.append(el('small', '', p.w.start == null ? 'No starting weight yet' : `Started at ${p.w.start} lb`)); b.type = 'button';
+    b.onclick = async () => {
+      if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Really remove?'; return; }
+      b.disabled = true; b.textContent = 'Removing…';
+      try { await change(a => { a.people = a.people.filter(q => q.id !== p.id); }); renderAll(); }
+      catch (e) { say('personMsg', e.message, true); renderPeople(); }
+    };
+    row.append(l, b); box.append(row);
+  });
+}
+function renderSettings() { $('eName').value = admin.name; $('eStart').value = admin.start; $('eMid').value = admin.mid; $('eEnd').value = admin.end; $('eFee').value = admin.fee; $('eGroup').value = admin.groupPw; $('eHint').value = admin.hint || ''; }
+
+let warned = '';
+$('stages').onchange = e => { stage = e.target.value; weighRows(); say('weighMsg', ''); warned = ''; };
+$('weighForm').onsubmit = async e => {
+  e.preventDefault();
+  const k = stage, label = STAGES.find(x => x[0] === k)[1].toLowerCase(), set = {}, odd = []; let count = 0;
+  for (const p of admin.people) {
+    const raw = $('w-' + p.id).value.trim();
+    if (!raw) { if (p.w[k] != null) { if (k === 'start' && (p.w.mid != null || p.w.end != null)) return say('weighMsg', `${p.name} has later weigh-ins, so the starting weight can’t be blank.`, true); set[p.id] = null; } continue; }
+    const n = lb(raw);
+    if (n == null) return say('weighMsg', `Check ${p.name}’s weight. Use pounds, like 182.4.`, true);
+    if (k !== 'start' && p.w.start == null) return say('weighMsg', `${p.name} needs a starting weight first. Choose Start above to add it.`, true);
+    const near = k === 'end' ? p.w.mid ?? p.w.start : k === 'mid' ? p.w.start : p.w.mid;
+    if (n !== p.w[k] && near && Math.abs(n - near) / near > 0.08) odd.push(`${p.name} has ${n} next to ${near} at another weigh-in`);
+    set[p.id] = n; count++;
+  }
+  if (!Object.keys(set).length) return say('weighMsg', 'Enter at least one weight.', true);
+  const sig = k + JSON.stringify(set);
+  if (odd.length && warned !== sig) { warned = sig; return say('weighMsg', `${odd.join('. ')}. If that’s right, save again.`, true); }
+  await saving(e.target, 'weighMsg', `Saved ${count} ${count === 1 ? 'weight' : 'weights'} for the ${label} weigh-in. Coworkers see it in a minute or two.`, a => {
+    for (const p of a.people) if (p.id in set) { if (set[p.id] == null) delete p.w[k]; else p.w[k] = set[p.id]; }
+  });
+};
+$('personForm').onsubmit = async e => {
+  e.preventDefault();
+  const name = $('pName').value.trim(), raw = $('pLb').value.trim(), n = lb(raw);
+  if (!name) return say('personMsg', 'Enter a name.', true);
+  if (raw && n == null) return say('personMsg', 'Check the starting weight. Use pounds, like 182.4.', true);
+  if (admin.people.some(p => p.name.toLowerCase() === name.toLowerCase())) return say('personMsg', `${name} is already in the challenge.`, true);
+  const id = Array.from(crypto.getRandomValues(new Uint8Array(6)), x => x.toString(16).padStart(2, '0')).join('');
+  if (await saving(e.target, 'personMsg', `Added ${name}.`, a => a.people.push({ id, name, w: raw ? { start: n } : {} }))) { $('pName').value = $('pLb').value = ''; $('pName').focus(); }
+};
+$('setForm').onsubmit = e => {
+  e.preventDefault();
+  const v = { name: $('eName').value.trim(), start: $('eStart').value, mid: $('eMid').value, end: $('eEnd').value, fee: Number($('eFee').value), groupPw: $('eGroup').value.trim(), hint: $('eHint').value.trim() };
+  if (v.mid <= v.start || v.end <= v.mid) return say('setMsg', 'The three weigh-ins need to be in date order.', true);
+  saving(e.target, 'setMsg', 'Saved settings.', a => Object.assign(a, v));
+};
+$('setupForm').onsubmit = async e => {
+  e.preventDefault();
+  const pw = $('sAdmin').value.trim(), btn = e.target.querySelector('.go');
+  const a = { name: $('sName').value.trim(), start: $('sStart').value, mid: $('sMid').value, end: $('sEnd').value, fee: Number($('sFee').value), groupPw: $('sGroup').value.trim(), hint: $('sHint').value.trim(), token: $('sKey').value.trim(), people: [] };
+  if (a.mid <= a.start || a.end <= a.mid) return say('setupMsg', 'The three weigh-ins need to be in date order.', true);
+  if (groupNorm(a.groupPw) === groupNorm(pw)) return say('setupMsg', 'Pick two different passwords, or coworkers could see weights.', true);
+  if (pw.length < 12) return say('setupMsg', 'Your own password needs at least 12 characters.', true);
+  btn.disabled = true; say('setupMsg', 'Creating…');
+  try {
+    if (await readGh(a.token)) throw new Error('This challenge is already set up. Reload the page and unlock it.');
+    const salt = newSalt(); adminKey = await makeKey(pw, salt);
+    vault = await sealAll(a, adminKey, salt);
+    await writeGh(a.token, vault, undefined, 'Set up challenge');
+    admin = a; board = toBoard(a); enter();
+  } catch (err) { say('setupMsg', err.message, true); } finally { btn.disabled = false; }
+};
+$('lockForm').onsubmit = async e => {
+  e.preventDefault(); const btn = e.target.querySelector('.go'); btn.disabled = true; say('lockMsg', '');
+  try { await unlock($('pw').value); $('pw').value = ''; } catch (err) { say('lockMsg', 'That password didn’t work.', true); } finally { btn.disabled = false; }
+};
+$('hintBtn').onclick = () => { $('hintText').textContent = vault.hint || 'No hint was set. Ask whoever runs the challenge.'; show('hintText', $('hintText').classList.contains('hidden')); };
+$('lockBtn').onclick = () => { try { sessionStorage.removeItem('wc-pw'); } catch (e) {} location.reload(); };
+$('tabs').onclick = e => { if (e.target.dataset.tab) tab(e.target.dataset.tab); };
+
+(async () => {
+  if (window.DEMO) { admin = window.DEMO; board = toBoard(admin); show('lockBtn', false); return enter(); }
+  let r;
+  try { r = await fetch(`${FILE}?t=${Date.now()}`, { cache: 'no-store' }); if (!r.ok && r.status !== 404) throw 0; }
+  catch (e) { show('lock', true); return say('lockMsg', 'The page couldn’t load. Check your connection and reload.', true); }
+  if (r.status === 404) return show('setup', true);
+  vault = await r.json();
+  let pw = null; try { pw = sessionStorage.getItem('wc-pw'); } catch (e) {}
+  if (pw) { try { return await unlock(pw); } catch (e) {} }
+  show('lock', true);
+})();
+</script>
+</body>
+</html>
