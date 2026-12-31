@@ -20,6 +20,7 @@
   #setup, #t-weigh, #t-people, #t-years, #t-settings { padding-top:26px; } #backBtn { margin-top:12px; }
   nav .gear { margin-left:auto; min-width:48px; display:flex; align-items:center; justify-content:flex-end; color:var(--ink); } nav .gear svg { pointer-events:none; }
   .slogan b { display:block; font-weight:600; font-size:17px; margin-bottom:4px; } .slogan span { font-size:22px; line-height:1.35; overflow-wrap:anywhere; }
+  #detailBtn { width:100%; margin-top:14px; }
   .pot { font:700 34px/1.1 "Barlow Condensed","Avenir Next Condensed","Arial Narrow",sans-serif; margin:0 0 4px; }
   h2 { font-size:28px; margin:0 0 8px; }
   p { margin:0 0 14px; } .soft { color:var(--soft); }
@@ -148,6 +149,7 @@
     <div id="results">
     <p id="pot" class="pot"></p>
     <p id="when"></p>
+    <button class="go hidden" id="detailBtn" type="button"></button>
     <div id="axis" class="axis" aria-hidden="true"></div>
     <div id="board"></div>
     <p id="foot" class="soft"></p>
@@ -185,7 +187,7 @@
       <div><label for="yYear">Year</label><input id="yYear" inputmode="numeric" maxlength="4" required autocomplete="off"></div>
       <div><label for="yText">Results, one person per line</label><textarea id="yText" required autocapitalize="words" autocomplete="off" spellcheck="false" aria-describedby="yHelp"></textarea>
         <p id="yHelp" class="help">Name, start, midpoint, final: <b>Pat, 200, 195, 190</b><br>Name, start, final: <b>Pat, 200, 190</b><br>Name and percent lost: <b>Pat, 5%</b><br>Use a dash for a missed weigh-in: <b>Pat, 200, 195, -</b></p></div>
-      <label class="check"><input id="yShare" type="checkbox"> Let coworkers see this year’s percentages</label>
+      <label class="check"><input id="yShare" type="checkbox"> Let coworkers see this year, including weights</label>
       <button class="go">Save year</button>
     </form>
     <p id="yearMsg" class="msg" role="status"></p></section>
@@ -237,8 +239,8 @@ const say = (id, text, err) => { $(id).textContent = text; $(id).classList.toggl
 const lb = s => { const n = parseFloat(String(s).trim().replace(',', '.')); return /^\d+([.,]\d+)?$/.test(String(s).trim()) && n >= 50 && n <= 999 ? n : null; };
 
 /* The vault holds two locked boxes. "board" opens with the coworker password and has
-   names and percentages only. "admin" opens with the organizer password and has weights. */
-let asGroup = false, screen = 'home', viewYear = null, editing = null, stage = 'start', vault = null, admin = null, adminKey = null, board = null;
+   names and percentages, plus weights for past years the organizer shares. "admin" opens with the organizer password and has weights. */
+let asGroup = false, screen = 'home', details = false, viewYear = null, editing = null, stage = 'start', vault = null, admin = null, adminKey = null, board = null;
 
 const groupNorm = p => p.trim().toLowerCase();
 async function makeKey(pw, salt) {
@@ -252,12 +254,12 @@ async function seal(key, salt, obj) {
 }
 const open = async (key, box) => JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(box.iv) }, key, unb64(box.data))));
 
-/* What coworkers get. Gains are sent as 0, so nobody can see that someone went up. */
+/* What coworkers get. For the current year that is percentages only, with gains sent as 0. */
 const STAGES = [['start', 'Start'], ['mid', 'Midpoint'], ['end', 'Final']];
 const pctLost = (from, to) => Math.max(0, Math.round((from - to) / from * 10000) / 100);
 /* Past years reach coworkers only when the organizer shares them; "all" is the organizer's own view. */
 const toPast = (a, all) => (a.past || []).filter(y => all || y.shared).map(y => ({ year: y.year, past: true, people: y.people.map(p => ({ name: p.name,
-  pts: p.pct != null ? [['end', Math.max(0, p.pct)]] : STAGES.filter(([k]) => p.w[k] != null).map(([k]) => [k, pctLost(p.w.start, p.w[k])]) })) })).sort((x, y) => y.year - x.year);
+  w: p.w || {}, pct: p.pct == null ? null : all ? p.pct : Math.max(0, p.pct), pts: p.pct != null ? [['end', Math.max(0, p.pct)]] : STAGES.filter(([k]) => p.w[k] != null).map(([k]) => [k, pctLost(p.w.start, p.w[k])]) })) })).sort((x, y) => y.year - x.year);
 const QUOTE = 'Your body achieves what your mind believes';
 /* Affirmations. Every phone works out the same random pick from the saved list and dates, so nobody
    has to be signed in for it to change. Nothing repeats until the whole list has been shown. */
@@ -280,7 +282,7 @@ function toBoard(a, all) {
 }
 async function sealAll(a, key, salt) {
   const gs = newSalt();
-  return { hint: a.hint || '', board: await seal(await makeKey(groupNorm(a.groupPw), gs), gs, toBoard(a)), admin: await seal(key, salt, a) };
+  return { v: 2, hint: a.hint || '', board: await seal(await makeKey(groupNorm(a.groupPw), gs), gs, toBoard(a)), admin: await seal(key, salt, a) };
 }
 
 async function gh(token, opts = {}) {
@@ -329,6 +331,8 @@ async function unlock(pw) {
   if (admin) {
     try { const cur = await readGh(admin.token); if (cur) { admin = await open(adminKey, cur.vault.admin); vault = cur.vault; } } catch (e) {}
     board = toBoard(admin, !asGroup);
+    /* Older saves lack the shared weights, so save once more in the new layout. */
+    if (vault.v !== 2 && admin.past?.some(y => y.shared)) change(() => {}).catch(() => {});
   } else board = await open(await makeKey(groupNorm(pw), vault.board.salt), vault.board);
   try { sessionStorage.setItem('wc-pw', pw); } catch (e) {}
   enter();
@@ -361,9 +365,9 @@ function potText(b) {
   }
   return b.people.length ? `${pot} pot, winner takes all` : `$${b.fee} per person, winner takes all`;
 }
-/* The organizer's own table, with actual weights. Coworkers' browsers never receive these numbers. */
+/* Weights table. Coworkers' browsers receive weights for shared past years only, never the current year. */
 function renderTable(old) {
-  const src = old ? admin.past.find(y => y.year === old.year).people : admin.people;
+  const src = old ? old.people : admin.people;
   const rows = src.map(p => {
     const w = p.w || {}, last = w.end ?? (old ? null : w.mid);
     return { name: p.name, w, pct: p.pct ?? (w.start != null && last != null ? Math.round((w.start - last) / w.start * 10000) / 100 : null) };
@@ -376,7 +380,7 @@ function renderTable(old) {
     body.append(tr);
   });
   head.append(hr); t.append(head, body); $('board').append(t);
-  $('foot').textContent = `Weights are in pounds, and only you can see this table.${rows.some(p => p.pct < 0) ? ' A minus sign means the person gained.' : ''}`;
+  $('foot').textContent = `Weights are in pounds${old ? '' : ', and only you can see this table'}.${rows.some(p => p.pct < 0) ? ' A minus sign means the person gained.' : ''}`;
 }
 function winText(y) {
   const done = y.people.filter(p => p.pts.at(-1)?.[0] === 'end'), best = Math.max(0, ...done.map(p => p.pts.at(-1)[1]));
@@ -384,7 +388,7 @@ function winText(y) {
 }
 /* Moves between home, the past-years list and one year; the phone's own back gesture works too. */
 function go(to, year, back) {
-  screen = to; viewYear = year || null; tab('board'); renderBoard(); scrollTo(0, 0); $('title').focus({ preventScroll: true });
+  screen = to; viewYear = year || null; details = false; tab('board'); renderBoard(); scrollTo(0, 0); $('title').focus({ preventScroll: true });
   if (!back) try { history.pushState({ to, year }, ''); } catch (e) {}
 }
 addEventListener('popstate', e => { if (board) go(e.state?.to || 'home', e.state?.year, true); });
@@ -395,7 +399,7 @@ function renderBoard() {
   document.title = board.name; $('title').replaceChildren(el('span', '', heading));
   show('home', home); show('slogan', home); $('band').className = home ? 'band' : ''; show('yearPick', list); show('results', screen === 'year'); show('backBtn', !home);
   $('backBtn').textContent = old && !list ? 'Back to past years' : 'Back to home';
-  show('viewBtn', !!admin && !home); $('viewBtn').textContent = asGroup ? 'Back to my view' : 'See what coworkers see';
+  show('viewBtn', !!admin && !home && !(old && !list)); $('viewBtn').textContent = asGroup ? 'Back to my view' : 'See what coworkers see';
   if (home) {
     const q = getRot(board); $('quote').textContent = `“${q.list[pick(q).i]}”`;
     $('nowSub').textContent = potText(board); $('nowGo').textContent = `Open ${thisYear}`;
@@ -407,14 +411,16 @@ function renderBoard() {
     if (!past.length) $('yearPick').append(el('p', '', admin && !asGroup ? 'Add earlier results in the Years tab and they’ll show up here.' : 'No past years have been shared yet.'));
     return;
   }
-  show('axis', !admin || asGroup); show('when', !old);
+  const table = old ? details : admin && !asGroup;
+  show('axis', !table); show('when', !old); show('detailBtn', !!old);
+  $('detailBtn').textContent = details ? 'Back to ruler view' : 'See full weigh-in details';
   $('when').textContent = whenText(board);
   const ppl = b.people.map(p => { const done = !old || p.pts.at(-1)?.[0] === 'end'; return { ...p, done, now: done && p.pts.length ? p.pts.at(-1)[1] : 0 }; })
     .sort((x, y) => y.done - x.done || y.now - x.now || x.name.localeCompare(y.name));
   $('pot').textContent = old ? winText(old) || 'Nobody finished with a loss' : potText(board);
   const box = $('board'); box.textContent = ''; $('axis').textContent = '';
   if (!ppl.length) { box.append(el('p', '', admin ? 'Add people to start the board.' : 'Nobody has been added yet. Check back after the first weigh-in.')); $('foot').textContent = ''; return; }
-  if (admin && !asGroup) return renderTable(old);
+  if (table) return renderTable(old);
   const max = Math.max(5, Math.ceil(ppl[0].now + 0.5)), every = max > 12 ? 5 : max > 6 ? 2 : 1;
   for (let i = 0; i <= max; i += every) { const s = el('span', '', i + '%'); s.style.left = i / max * 100 + '%'; $('axis').append(s); }
   ppl.forEach(p => {
@@ -503,7 +509,7 @@ function renderYears() {
   list.forEach(y => {
     const row = el('div', 'row'), l = el('div', '', y.year), acts = el('div', 'acts'), ed = el('button', 'plain', 'Edit'), rm = el('button', 'plain', 'Remove');
     row.style.gridTemplateColumns = '1fr auto'; l.style.fontWeight = 600; ed.type = rm.type = 'button';
-    l.append(el('small', '', `${y.people.length} ${y.people.length === 1 ? 'person' : 'people'}, ${y.shared ? 'coworkers can see it' : 'only you can see it'}`));
+    l.append(el('small', '', `${y.people.length} ${y.people.length === 1 ? 'person' : 'people'}, ${y.shared ? 'coworkers can see it, with weights' : 'only you can see it'}`));
     ed.onclick = () => { editing = y.year; $('yYear').value = y.year; $('yShare').checked = y.shared; $('yText').value = y.people.map(lineOf).join('\n'); say('yearMsg', `Editing ${y.year}.`); $('yText').focus(); };
     rm.onclick = async () => {
       if (!rm.dataset.sure) { rm.dataset.sure = 1; rm.textContent = 'Really remove?'; return; }
@@ -533,6 +539,7 @@ function parseLine(line) {
 }
 $('viewBtn').onclick = () => { asGroup = !asGroup; board = toBoard(admin, !asGroup); renderBoard(); scrollTo(0, 0); };
 $('yearPick').onclick = e => { const t = e.target.closest('[data-year]'); if (t) go('year', +t.dataset.year); };
+$('detailBtn').onclick = () => { details = !details; renderBoard(); };
 $('nowBtn').onclick = () => go('year');
 $('thenBtn').onclick = () => go('past');
 $('backBtn').onclick = () => viewYear ? go('past') : go('home');
@@ -548,7 +555,7 @@ $('yearForm').onsubmit = async e => {
   const ok = await saving(e.target, 'yearMsg', `Saved ${year} with ${people.length} ${people.length === 1 ? 'person' : 'people'}. It’s now under Past years.`, a => {
     a.past = (a.past || []).filter(y => y.year !== year && y.year !== was); a.past.push({ year, shared, people });
   });
-  if (ok) { editing = null; e.target.reset(); screen = 'year'; viewYear = year; asGroup = false; board = toBoard(admin, true); renderBoard(); }
+  if (ok) { editing = null; e.target.reset(); screen = 'year'; viewYear = year; details = false; asGroup = false; board = toBoard(admin, true); renderBoard(); }
 };
 
 let warned = '';
