@@ -18,6 +18,8 @@
   .band h1 { font-size:clamp(46px,14vw,68px); line-height:1.02; margin-bottom:14px; }
   .slogan { font-size:19px; margin:0; }
   #setup, #t-weigh, #t-people, #t-years, #t-settings { padding-top:26px; } #backBtn { margin-top:12px; }
+  nav .gear { margin-left:auto; min-width:48px; display:flex; align-items:center; justify-content:flex-end; color:var(--ink); } nav .gear svg { pointer-events:none; }
+  .slogan b { display:block; font-weight:600; font-size:17px; margin-bottom:4px; } .slogan span { font-size:22px; line-height:1.35; overflow-wrap:anywhere; }
   .pot { font:700 34px/1.1 "Barlow Condensed","Avenir Next Condensed","Arial Narrow",sans-serif; margin:0 0 4px; }
   h2 { font-size:28px; margin:0 0 8px; }
   p { margin:0 0 14px; } .soft { color:var(--soft); }
@@ -60,6 +62,10 @@
   .years button.big { display:grid; grid-template-columns:1fr auto; align-items:center; column-gap:14px; padding:20px 20px 20px 24px; margin-bottom:22px; }
   .years button.big small { grid-row:2; margin:8px 0 0; } .years button.big b { grid-column:2; grid-row:1/3; gap:10px; }
   textarea { width:100%; min-height:190px; padding:10px 12px; font:inherit; color:inherit; border:1.5px solid var(--notch); border-radius:4px; }
+  select { width:100%; min-height:48px; padding:10px 12px; font:inherit; color:inherit; background:#fff; border:1.5px solid var(--notch); border-radius:4px; }
+  .qlist { list-style:none; margin:20px 0 0; padding:0; border-top:3px solid var(--ink); } .qlist li { padding:14px 0 6px; border-bottom:1px solid var(--notch); overflow-wrap:anywhere; }
+  .qlist .acts { align-items:center; flex-wrap:wrap; gap:0 20px; } .qlist .on { color:var(--red); font-weight:600; }
+  textarea.short { min-height:110px; }
   .check { display:flex; gap:10px; align-items:center; margin:0; min-height:44px; } .check input { width:22px; height:22px; min-height:0; flex:none; }
   .acts { display:flex; gap:16px; }
   .hist { margin:12px 0 0; padding:0; list-style:none; }
@@ -127,13 +133,13 @@
 
 <div id="app" class="hidden">
   <nav id="tabs" class="hidden" aria-label="Sections">
-    <button data-tab="board">Home</button><button data-tab="weigh">Weigh-in</button><button data-tab="people">People</button><button data-tab="years">Years</button><button data-tab="settings">Settings</button>
+    <button data-tab="board">Home</button><button data-tab="weigh">Weigh-in</button><button data-tab="people">People</button><button data-tab="years">Years</button><button data-tab="settings" class="gear" aria-label="Settings" title="Settings"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/><circle cx="12" cy="12" r="6.6"/></svg></button>
   </nav>
 
   <div id="t-board">
     <button class="plain hidden" id="backBtn" type="button"></button>
     <div id="band"><h1 id="title" tabindex="-1"></h1>
-    <p id="slogan" class="slogan">“Your body achieves what your mind believes”</p></div>
+    <p id="slogan" class="slogan"><b>Dustin’s daily affirmation</b><span id="quote"></span></p></div>
     <div id="home">
       <button class="big now" id="nowBtn" type="button">Current year<small id="nowSub"></small><b id="nowGo"></b></button>
       <button class="big then" id="thenBtn" type="button">Past years<small id="thenSub"></small><b>Choose a year</b></button>
@@ -187,7 +193,18 @@
   </div>
 
   <div id="t-settings" class="hidden">
-    <h2>Settings</h2>
+    <section><h2>Dustin’s daily affirmation</h2>
+    <form id="quoteForm">
+      <div><label for="eQuote" id="qLabel">New affirmation</label><textarea id="eQuote" class="short" required maxlength="240" aria-describedby="qHelp"></textarea>
+        <p id="qHelp" class="help">Quotation marks are added for you.</p></div>
+      <button class="go" id="qSave">Add to list</button>
+    </form>
+    <p id="quoteMsg" class="msg" role="status"></p>
+    <label for="qDays">Pick a new one at random</label>
+    <select id="qDays"><option value="1">Every day</option><option value="2">Every 2 days</option><option value="3">Every 3 days</option><option value="4">Every 4 days</option><option value="7">Every week</option><option value="0">Never, I’ll choose</option></select>
+    <p id="qNext" class="help"></p>
+    <ul id="qList" class="qlist"></ul></section>
+    <section><h2>Challenge settings</h2>
     <form id="setForm">
       <div><label for="eName">Challenge name</label><input id="eName" required maxlength="60"></div>
       <div><label for="eStart">First weigh-in</label><input id="eStart" type="date" required></div>
@@ -198,7 +215,7 @@
       <div><label for="eHint">Password hint (optional)</label><input id="eHint" maxlength="100"></div>
       <button class="go">Save settings</button>
     </form>
-    <p id="setMsg" class="msg" role="status"></p>
+    <p id="setMsg" class="msg" role="status"></p></section>
   </div>
   <button class="plain" id="lockBtn" type="button">Lock</button>
 </div>
@@ -241,8 +258,24 @@ const pctLost = (from, to) => Math.max(0, Math.round((from - to) / from * 10000)
 /* Past years reach coworkers only when the organizer shares them; "all" is the organizer's own view. */
 const toPast = (a, all) => (a.past || []).filter(y => all || y.shared).map(y => ({ year: y.year, past: true, people: y.people.map(p => ({ name: p.name,
   pts: p.pct != null ? [['end', Math.max(0, p.pct)]] : STAGES.filter(([k]) => p.w[k] != null).map(([k]) => [k, pctLost(p.w.start, p.w[k])]) })) })).sort((x, y) => y.year - x.year);
+const QUOTE = 'Your body achieves what your mind believes';
+/* Affirmations. Every phone works out the same random pick from the saved list and dates, so nobody
+   has to be signed in for it to change. Nothing repeats until the whole list has been shown. */
+const getRot = a => a.rot ? { ...a.rot, list: [...a.rot.list] } : { list: [QUOTE], cur: 0, at: today(), days: 3 };
+const addDays = (d, n) => { const x = day(d); x.setDate(x.getDate() + n); return new Date(x - x.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
+function shuffle(items, seed) {
+  let h = 2166136261; for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  const rnd = () => { h = h + 0x6D2B79F5 | 0; let t = Math.imul(h ^ h >>> 15, 1 | h); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const o = [...items]; for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } return o;
+}
+function pick(r, date = today()) {
+  const n = r.list.length, step = r.days && n > 1 ? Math.max(0, Math.floor(Math.round((day(date) - day(r.at)) / 864e5) / r.days)) : 0;
+  let order = [r.cur, ...shuffle([...r.list.keys()].filter(i => i !== r.cur), r.at)];
+  for (let c = 1; c <= Math.floor(step / n); c++) { const last = order[n - 1]; order = shuffle([...r.list.keys()], r.at + c); if (order[0] === last) [order[0], order[n - 1]] = [order[n - 1], order[0]]; }
+  return { i: order[step % n], since: addDays(r.at, step * r.days) };
+}
 function toBoard(a, all) {
-  return { past: toPast(a, all), name: a.name, start: a.start, mid: a.mid, end: a.end, fee: a.fee, people: a.people.map(p => ({ name: p.name,
+  return { rot: getRot(a), past: toPast(a, all), name: a.name, start: a.start, mid: a.mid, end: a.end, fee: a.fee, people: a.people.map(p => ({ name: p.name,
     pts: p.w.start == null ? [] : STAGES.filter(([k]) => p.w[k] != null).map(([k]) => [k, pctLost(p.w.start, p.w[k])]) })) };
 }
 async function sealAll(a, key, salt) {
@@ -364,6 +397,7 @@ function renderBoard() {
   $('backBtn').textContent = old && !list ? 'Back to past years' : 'Back to home';
   show('viewBtn', !!admin && !home); $('viewBtn').textContent = asGroup ? 'Back to my view' : 'See what coworkers see';
   if (home) {
+    const q = getRot(board); $('quote').textContent = `“${q.list[pick(q).i]}”`;
     $('nowSub').textContent = potText(board); $('nowGo').textContent = `Open ${thisYear}`;
     $('thenSub').textContent = past.length ? `See results from ${past.length === 1 ? past[0].year : `${past.at(-1).year} to ${past[0].year}`}` : 'No past years yet';
     return;
@@ -431,7 +465,36 @@ function renderPeople() {
     row.append(l, b); box.append(row);
   });
 }
-function renderSettings() { $('eName').value = admin.name; $('eStart').value = admin.start; $('eMid').value = admin.mid; $('eEnd').value = admin.end; $('eFee').value = admin.fee; $('eGroup').value = admin.groupPw; $('eHint').value = admin.hint || ''; }
+let editQuote = null;
+function resetQuote() { editQuote = null; $('eQuote').value = ''; $('qLabel').textContent = 'New affirmation'; $('qSave').textContent = 'Add to list'; }
+/* Edits keep whatever is showing now in place, then apply the change. */
+async function changeRot(fn, ok) {
+  say('quoteMsg', 'Saving…');
+  try { await change(a => { const r = getRot(a), p = pick(r); r.cur = p.i; r.at = p.since; fn(r); a.rot = r; }); renderAll(); say('quoteMsg', ok); return true; }
+  catch (e) { renderQuotes(); say('quoteMsg', e.message, true); return false; }
+}
+function renderQuotes() {
+  const r = getRot(admin), p = pick(r);
+  $('qDays').value = r.days;
+  $('qNext').textContent = r.list.length < 2 ? 'Add at least two for this to start.' : r.days ? `Next change is ${fmtDate(addDays(p.since, r.days))}. Tap “Show now” to switch sooner.` : 'It stays the same until you tap “Show now” on another one.';
+  $('qList').replaceChildren(...r.list.map((text, i) => {
+    const li = el('li', '', `“${text}”`), acts = el('div', 'acts'), btn = (t, f) => { const b = el('button', 'plain', t); b.type = 'button'; b.onclick = () => f(b); acts.append(b); };
+    if (i === p.i) acts.append(el('span', 'on', 'On the home page'));
+    else btn('Show now', () => changeRot(x => { const k = x.list.indexOf(text); if (k >= 0) { x.cur = k; x.at = today(); } }, 'It’s on the home page. Coworkers see it in a minute or two.'));
+    btn('Edit', () => { editQuote = text; $('eQuote').value = text; $('qLabel').textContent = 'Edit affirmation'; $('qSave').textContent = 'Save change'; say('quoteMsg', ''); $('eQuote').focus(); });
+    if (r.list.length > 1) btn('Remove', b => {
+      if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Really remove?'; return; }
+      if (editQuote === text) resetQuote();
+      changeRot(x => {
+        const k = x.list.indexOf(text); if (k < 0 || x.list.length < 2) return;
+        x.list.splice(k, 1);
+        if (k === x.cur) { x.cur = Math.floor(Math.random() * x.list.length); x.at = today(); } else if (k < x.cur) x.cur--;
+      }, 'Removed.');
+    });
+    li.append(acts); return li;
+  }));
+}
+function renderSettings() { renderQuotes(); $('eName').value = admin.name; $('eStart').value = admin.start; $('eMid').value = admin.mid; $('eEnd').value = admin.end; $('eFee').value = admin.fee; $('eGroup').value = admin.groupPw; $('eHint').value = admin.hint || ''; }
 
 function renderYears() {
   const box = $('yRows'); box.textContent = '';
@@ -519,6 +582,17 @@ $('personForm').onsubmit = async e => {
   const id = Array.from(crypto.getRandomValues(new Uint8Array(6)), x => x.toString(16).padStart(2, '0')).join('');
   if (await saving(e.target, 'personMsg', `Added ${name}.`, a => a.people.push({ id, name, w: raw ? { start: n } : {} }))) { $('pName').value = $('pLb').value = ''; $('pName').focus(); }
 };
+$('quoteForm').onsubmit = async e => {
+  e.preventDefault();
+  const quote = $('eQuote').value.replace(/\s+/g, ' ').trim().replace(/^["“”]+|["“”]+$/g, '').trim();
+  if (!quote) return say('quoteMsg', 'Write an affirmation first.', true);
+  const was = editQuote;
+  if (quote !== was && getRot(admin).list.includes(quote)) return say('quoteMsg', 'That one is already in the list.', true);
+  $('qSave').disabled = true;
+  const ok = await changeRot(x => { const k = was == null ? -1 : x.list.indexOf(was); if (k >= 0) x.list[k] = quote; else x.list.push(quote); }, was == null ? 'Added to the list.' : 'Saved change.');
+  $('qSave').disabled = false; if (ok) resetQuote();
+};
+$('qDays').onchange = e => { const n = +e.target.value; changeRot(x => { x.days = n; x.at = today(); }, 'Saved.'); };
 $('setForm').onsubmit = e => {
   e.preventDefault();
   const v = { name: $('eName').value.trim(), start: $('eStart').value, mid: $('eMid').value, end: $('eEnd').value, fee: Number($('eFee').value), groupPw: $('eGroup').value.trim(), hint: $('eHint').value.trim() };
@@ -547,7 +621,7 @@ $('lockForm').onsubmit = async e => {
 };
 $('hintBtn').onclick = () => { $('hintText').textContent = vault.hint || 'No hint was set. Ask whoever runs the challenge.'; show('hintText', $('hintText').classList.contains('hidden')); };
 $('lockBtn').onclick = () => { try { sessionStorage.removeItem('wc-pw'); } catch (e) {} location.reload(); };
-$('tabs').onclick = e => { const t = e.target.dataset.tab; if (t === 'board') { asGroup = false; board = toBoard(admin, true); go('home'); } else if (t) tab(t); };
+$('tabs').onclick = e => { const t = e.target.closest('[data-tab]')?.dataset.tab; if (t === 'board') { asGroup = false; board = toBoard(admin, true); go('home'); } else if (t) tab(t); };
 
 (async () => {
   if (window.DEMO) { admin = window.DEMO; board = toBoard(admin, !asGroup); show('lockBtn', false); return enter(); }
