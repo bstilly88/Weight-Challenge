@@ -240,7 +240,7 @@ const lb = s => { const n = parseFloat(String(s).trim().replace(',', '.')); retu
 
 /* The vault holds two locked boxes. "board" opens with the coworker password and has
    names and percentages, plus weights for past years the organizer shares. "admin" opens with the organizer password and has weights. */
-let asGroup = false, screen = 'home', details = false, viewYear = null, editing = null, stage = 'start', vault = null, admin = null, adminKey = null, board = null;
+let asGroup = false, screen = 'home', details = true, viewYear = null, editing = null, stage = 'start', vault = null, admin = null, adminKey = null, board = null;
 
 const groupNorm = p => p.trim().toLowerCase();
 async function makeKey(pw, salt) {
@@ -388,7 +388,7 @@ function winText(y) {
 }
 /* Moves between home, the past-years list and one year; the phone's own back gesture works too. */
 function go(to, year, back) {
-  screen = to; viewYear = year || null; details = false; tab('board'); renderBoard(); scrollTo(0, 0); $('title').focus({ preventScroll: true });
+  screen = to; viewYear = year || null; details = true; tab('board'); renderBoard(); scrollTo(0, 0); $('title').focus({ preventScroll: true });
   if (!back) try { history.pushState({ to, year }, ''); } catch (e) {}
 }
 addEventListener('popstate', e => { if (board) go(e.state?.to || 'home', e.state?.year, true); });
@@ -413,7 +413,7 @@ function renderBoard() {
   }
   const table = old ? details : admin && !asGroup;
   show('axis', !table); show('when', !old); show('detailBtn', !!old);
-  $('detailBtn').textContent = details ? 'Back to ruler view' : 'See full weigh-in details';
+  $('detailBtn').textContent = details ? 'See ruler view' : 'See full weigh-in details';
   $('when').textContent = whenText(board);
   const ppl = b.people.map(p => { const done = !old || p.pts.at(-1)?.[0] === 'end'; return { ...p, done, now: done && p.pts.length ? p.pts.at(-1)[1] : 0 }; })
     .sort((x, y) => y.done - x.done || y.now - x.now || x.name.localeCompare(y.name));
@@ -555,7 +555,7 @@ $('yearForm').onsubmit = async e => {
   const ok = await saving(e.target, 'yearMsg', `Saved ${year} with ${people.length} ${people.length === 1 ? 'person' : 'people'}. It’s now under Past years.`, a => {
     a.past = (a.past || []).filter(y => y.year !== year && y.year !== was); a.past.push({ year, shared, people });
   });
-  if (ok) { editing = null; e.target.reset(); screen = 'year'; viewYear = year; details = false; asGroup = false; board = toBoard(admin, true); renderBoard(); }
+  if (ok) { editing = null; e.target.reset(); screen = 'year'; viewYear = year; details = true; asGroup = false; board = toBoard(admin, true); renderBoard(); }
 };
 
 let warned = '';
