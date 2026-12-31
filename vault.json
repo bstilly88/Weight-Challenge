@@ -1,0 +1,13 @@
+{
+ "hint": "Company",
+ "board": {
+  "salt": "cr5WOh7rCK6xeY+335K1zw==",
+  "iv": "w44315a7LVRfi29s",
+  "data": "nI3uil+CUCwa8blNMSDw8LlnC0ZwyioseCY1JepdTvJR5RwPKWhJ017b6ZCyFB0hLFGXm3Kirj27ZFtMqgqkYcZiatErACNJd8wTQHSUUJ1b+ZhlgmF3v10kGgbN8FCcuT++R7LeYIlN6qqMoyrwNEUhR6TnxVIKLV7Hp1wTyaLLAkdyORYFrDTgIMivkiI="
+ },
+ "admin": {
+  "salt": "tn+dJu5EtcbrbLPcMKvi9w==",
+  "iv": "upQN7hy+XTSs65GP",
+  "data": "Cl9Yi98/vl/+/vvjqJ0s2c8MnUXWi8bfm04BtPzudxMgYtkWpp/e+aKUWzLAh4Fw34xdEQOYSBy1qL37JZmT0js4zbP0t9NObH3rBVN+AFx9tVacOchdJNjm7mmmMJvPxws4YpFae0zwBZMw/EA0IUscYgmHep0cL2zzKo814/U9mX60rjTZx+kk8hpTuJZO7StStjtoHDNA7yE7zBMPILG3aXZheyqmJxJeLqW+dhyn4uIU4UHihRYFghbSTOIANAOCJsU/mEkn5G/fMAgZq9Jj2MPqz/K685Cfv7TEfi9lXljE99bqdyBnTwQ+4nsDy3gwBSI+2dRFcadNTWM0CyS20QxZugH30DQtLg87VyV5"
+ }
+}
