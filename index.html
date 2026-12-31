@@ -19,7 +19,7 @@
   h2 { font-size:28px; margin:0 0 8px; }
   p { margin:0 0 14px; } .soft { color:var(--soft); }
   .hidden { display:none !important; }
-  nav { display:flex; gap:20px; margin:0 0 26px; border-bottom:2px solid var(--notch); }
+  nav { display:flex; flex-wrap:wrap; gap:0 16px; margin:0 0 26px; border-bottom:2px solid var(--notch); }
   nav button { background:none; border:0; border-bottom:4px solid transparent; margin-bottom:-2px; padding:10px 0; color:var(--soft); font-weight:600; border-radius:0; }
   nav button[aria-current=true] { color:var(--ink); border-color:var(--ink); }
 
@@ -41,6 +41,20 @@
   .rail i.big { height:17px; } .rail i.off { background:var(--notch); }
   .poise { position:absolute; top:-3px; width:12px; height:38px; margin-left:-6px; background:var(--navy); border-radius:2px; }
   .leader .poise { background:var(--lead); } .leader .pct { color:var(--lead); }
+  table { width:100%; border-collapse:collapse; font-size:16px; font-variant-numeric:tabular-nums; margin:22px 0 16px; }
+  th { text-align:right; vertical-align:bottom; font-weight:600; font-size:15px; padding:0 0 8px 8px; border-bottom:3px solid var(--ink); }
+  td { text-align:right; padding:12px 0 12px 8px; border-bottom:1px solid var(--notch); }
+  th:first-child, td:first-child { text-align:left; padding-left:0; } td:first-child { font-weight:600; overflow-wrap:anywhere; }
+  td:last-child { font-weight:600; white-space:nowrap; }
+  tr.win td { background:var(--tape); } tr.win td:first-child { padding-left:8px; } tr.win td:last-child { padding-right:8px; }
+  .big { display:block; width:100%; min-height:168px; margin:0 0 18px; padding:24px 28px; border:0; border-radius:32px; text-align:left; font:700 44px/1 "Barlow Condensed","Avenir Next Condensed","Arial Narrow",sans-serif; }
+  .big small { display:block; margin-top:10px; font:500 18px/1.35 Barlow,"Avenir Next","Segoe UI",sans-serif; }
+  .now { background:var(--tape); color:var(--ink); } .then { background:var(--navy); color:#fff; }
+  .big:active { transform:scale(.985); }
+  .years .big { min-height:112px; margin-bottom:14px; padding:18px 28px; }
+  textarea { width:100%; min-height:190px; padding:10px 12px; font:inherit; color:inherit; border:1.5px solid var(--notch); border-radius:4px; }
+  .check { display:flex; gap:10px; align-items:center; margin:0; min-height:44px; } .check input { width:22px; height:22px; min-height:0; flex:none; }
+  .acts { display:flex; gap:16px; }
   .hist { margin:12px 0 0; padding:0; list-style:none; }
   .hist li { display:flex; justify-content:space-between; padding:7px 14px; border-bottom:1px solid var(--notch); font-variant-numeric:tabular-nums; }
 
@@ -51,6 +65,7 @@
   button { font:600 17px/1.2 Barlow,"Avenir Next",sans-serif; cursor:pointer; min-height:48px; border-radius:4px; }
   .go { background:var(--ink); color:#fff; border:0; padding:12px 22px; }
   .go:disabled { opacity:.55; }
+  h1:focus { outline:none; }
   .plain { background:none; border:0; color:var(--ink); text-decoration:underline; text-underline-offset:3px; padding:8px 0; font-weight:500; }
   :focus-visible { outline:3px solid var(--lead); outline-offset:2px; }
   .two { display:grid; grid-template-columns:1fr 1fr; gap:12px; } .two>div { min-width:0; }
@@ -105,17 +120,26 @@
 
 <div id="app" class="hidden">
   <nav id="tabs" class="hidden" aria-label="Sections">
-    <button data-tab="board">Board</button><button data-tab="weigh">Weigh-in</button><button data-tab="people">People</button><button data-tab="settings">Settings</button>
+    <button data-tab="board">Home</button><button data-tab="weigh">Weigh-in</button><button data-tab="people">People</button><button data-tab="years">Years</button><button data-tab="settings">Settings</button>
   </nav>
 
   <div id="t-board">
-    <h1 id="title"></h1>
-    <p class="slogan">“Your body achieves what your mind believes”</p>
+    <button class="plain hidden" id="backBtn" type="button"></button>
+    <h1 id="title" tabindex="-1"></h1>
+    <p id="slogan" class="slogan">“Your body achieves what your mind believes”</p>
+    <div id="home">
+      <button class="big now" id="nowBtn" type="button">Current year<small id="nowSub"></small></button>
+      <button class="big then" id="thenBtn" type="button">Past years<small id="thenSub"></small></button>
+    </div>
+    <div id="yearPick" class="years"></div>
+    <div id="results">
     <p id="pot" class="pot"></p>
     <p id="when"></p>
     <div id="axis" class="axis" aria-hidden="true"></div>
     <div id="board"></div>
     <p id="foot" class="soft"></p>
+    </div>
+    <button class="plain hidden" id="viewBtn" type="button"></button>
   </div>
 
   <div id="t-weigh" class="hidden">
@@ -139,6 +163,20 @@
       </form>
       <p id="personMsg" class="msg" role="status"></p></section>
     <section><h2>In the challenge</h2><div id="pRows"></div></section>
+  </div>
+
+  <div id="t-years" class="hidden">
+    <section><h2>Past years</h2>
+    <p class="soft">Each year you save here gets its own button under Past years on the home screen.</p>
+    <form id="yearForm">
+      <div><label for="yYear">Year</label><input id="yYear" inputmode="numeric" maxlength="4" required autocomplete="off"></div>
+      <div><label for="yText">Results, one person per line</label><textarea id="yText" required autocapitalize="words" autocomplete="off" spellcheck="false" aria-describedby="yHelp"></textarea>
+        <p id="yHelp" class="help">Name, start, midpoint, final: <b>Pat, 200, 195, 190</b><br>Name, start, final: <b>Pat, 200, 190</b><br>Name and percent lost: <b>Pat, 5%</b><br>Use a dash for a missed weigh-in: <b>Pat, 200, 195, -</b></p></div>
+      <label class="check"><input id="yShare" type="checkbox"> Let coworkers see this year’s percentages</label>
+      <button class="go">Save year</button>
+    </form>
+    <p id="yearMsg" class="msg" role="status"></p></section>
+    <section><h2>Saved years</h2><div id="yRows"></div></section>
   </div>
 
   <div id="t-settings" class="hidden">
@@ -176,7 +214,7 @@ const lb = s => { const n = parseFloat(String(s).trim().replace(',', '.')); retu
 
 /* The vault holds two locked boxes. "board" opens with the coworker password and has
    names and percentages only. "admin" opens with the organizer password and has weights. */
-let stage = 'start', vault = null, admin = null, adminKey = null, board = null;
+let asGroup = false, screen = 'home', viewYear = null, editing = null, stage = 'start', vault = null, admin = null, adminKey = null, board = null;
 
 const groupNorm = p => p.trim().toLowerCase();
 async function makeKey(pw, salt) {
@@ -192,9 +230,13 @@ const open = async (key, box) => JSON.parse(dec.decode(await crypto.subtle.decry
 
 /* What coworkers get. Gains are sent as 0, so nobody can see that someone went up. */
 const STAGES = [['start', 'Start'], ['mid', 'Midpoint'], ['end', 'Final']];
-function toBoard(a) {
-  return { name: a.name, start: a.start, mid: a.mid, end: a.end, fee: a.fee, people: a.people.map(p => ({ name: p.name,
-    pts: p.w.start == null ? [] : STAGES.filter(([k]) => p.w[k] != null).map(([k]) => [k, Math.max(0, Math.round((p.w.start - p.w[k]) / p.w.start * 10000) / 100)]) })) };
+const pctLost = (from, to) => Math.max(0, Math.round((from - to) / from * 10000) / 100);
+/* Past years reach coworkers only when the organizer shares them; "all" is the organizer's own view. */
+const toPast = (a, all) => (a.past || []).filter(y => all || y.shared).map(y => ({ year: y.year, past: true, people: y.people.map(p => ({ name: p.name,
+  pts: p.pct != null ? [['end', Math.max(0, p.pct)]] : STAGES.filter(([k]) => p.w[k] != null).map(([k]) => [k, pctLost(p.w.start, p.w[k])]) })) })).sort((x, y) => y.year - x.year);
+function toBoard(a, all) {
+  return { past: toPast(a, all), name: a.name, start: a.start, mid: a.mid, end: a.end, fee: a.fee, people: a.people.map(p => ({ name: p.name,
+    pts: p.w.start == null ? [] : STAGES.filter(([k]) => p.w[k] != null).map(([k]) => [k, pctLost(p.w.start, p.w[k])]) })) };
 }
 async function sealAll(a, key, salt) {
   const gs = newSalt();
@@ -222,14 +264,14 @@ const writeGh = (token, v, sha, message) => gh(token, { method: 'PUT', body: JSO
 
 /* Every change starts from the newest saved copy, so two devices don't overwrite each other. */
 async function change(fn) {
-  if (window.DEMO) { fn(admin); board = toBoard(admin); return; }
+  if (window.DEMO) { fn(admin); board = toBoard(admin, !asGroup); return; }
   const cur = await readGh(admin.token);
   if (!cur) throw new Error('The saved challenge is missing from GitHub.');
   const a = await open(adminKey, cur.vault.admin);
   fn(a);
   const v = await sealAll(a, adminKey, cur.vault.admin.salt);
   await writeGh(a.token, v, cur.sha, 'Update challenge');
-  vault = v; admin = a; board = toBoard(a);
+  vault = v; admin = a; board = toBoard(a, !asGroup);
 }
 /* Runs a save with the button disabled and the result shown. */
 async function saving(form, msgId, okText, fn) {
@@ -246,7 +288,7 @@ async function unlock(pw) {
   } catch (e) { admin = null; }
   if (admin) {
     try { const cur = await readGh(admin.token); if (cur) { admin = await open(adminKey, cur.vault.admin); vault = cur.vault; } } catch (e) {}
-    board = toBoard(admin);
+    board = toBoard(admin, !asGroup);
   } else board = await open(await makeKey(groupNorm(pw), vault.board.salt), vault.board);
   try { sessionStorage.setItem('wc-pw', pw); } catch (e) {}
   enter();
@@ -254,15 +296,15 @@ async function unlock(pw) {
 function enter() {
   show('lock', false); show('setup', false); show('app', true); show('tabs', !!admin);
   stage = today() >= admin?.end ? 'end' : today() >= admin?.mid ? 'mid' : 'start';
-  renderAll(); tab(admin && !admin.people.length ? 'people' : 'board');
+  renderAll(); tab('board');
 }
 function tab(name) {
-  for (const t of ['board', 'weigh', 'people', 'settings']) show('t-' + t, t === name);
+  for (const t of ['board', 'weigh', 'people', 'years', 'settings']) show('t-' + t, t === name);
   document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.tab === name));
 }
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
-function renderAll() { renderBoard(); if (admin) { renderWeigh(); renderPeople(); renderSettings(); } }
+function renderAll() { renderBoard(); if (admin) { renderWeigh(); renderPeople(); renderYears(); renderSettings(); } }
 
 function whenText(b) {
   const t = today();
@@ -279,25 +321,72 @@ function potText(b) {
   }
   return b.people.length ? `${pot} pot, winner takes all` : `$${b.fee} per person, winner takes all`;
 }
+/* The organizer's own table, with actual weights. Coworkers' browsers never receive these numbers. */
+function renderTable(old) {
+  const src = old ? admin.past.find(y => y.year === old.year).people : admin.people;
+  const rows = src.map(p => {
+    const w = p.w || {}, last = w.end ?? (old ? null : w.mid);
+    return { name: p.name, w, pct: p.pct ?? (w.start != null && last != null ? Math.round((w.start - last) / w.start * 10000) / 100 : null) };
+  }).sort((x, y) => (y.pct ?? -1e3) - (x.pct ?? -1e3) || x.name.localeCompare(y.name));
+  const t = el('table'), hr = el('tr'), head = el('thead'), body = el('tbody');
+  ['Name', 'Start', 'Mid', 'Final', '% lost'].forEach(h => { const c = el('th', '', h); c.scope = 'col'; hr.append(c); });
+  rows.forEach(p => {
+    const tr = el('tr', p.pct > 0 && p.pct === rows[0].pct ? 'win' : '');
+    tr.append(el('td', '', p.name), ...['start', 'mid', 'end'].map(k => el('td', '', p.w[k] ?? '–')), el('td', '', p.pct == null ? '–' : p.pct.toFixed(2).replace('-', '−') + '%'));
+    body.append(tr);
+  });
+  head.append(hr); t.append(head, body); $('board').append(t);
+  $('foot').textContent = `Weights are in pounds, and only you can see this table.${rows.some(p => p.pct < 0) ? ' A minus sign means the person gained.' : ''}`;
+}
+function winText(y) {
+  const done = y.people.filter(p => p.pts.at(-1)?.[0] === 'end'), best = Math.max(0, ...done.map(p => p.pts.at(-1)[1]));
+  return best > 0 ? `${done.filter(p => p.pts.at(-1)[1] === best).map(p => p.name).join(' and ')} won with ${best.toFixed(2)}%` : '';
+}
+/* Moves between home, the past-years list and one year; the phone's own back gesture works too. */
+function go(to, year, back) {
+  screen = to; viewYear = year || null; tab('board'); renderBoard(); scrollTo(0, 0); $('title').focus({ preventScroll: true });
+  if (!back) try { history.pushState({ to, year }, ''); } catch (e) {}
+}
+addEventListener('popstate', e => { if (board) go(e.state?.to || 'home', e.state?.year, true); });
 function renderBoard() {
-  document.title = board.name; $('title').replaceChildren(el('span', '', board.name)); $('pot').textContent = potText(board);
+  const past = board.past || [], old = past.find(y => y.year === viewYear), b = old || board, thisYear = +board.end.slice(0, 4);
+  if (screen === 'year' && viewYear && !old) { screen = 'past'; viewYear = null; }
+  const home = screen === 'home', list = screen === 'past', heading = home ? board.name : list ? 'Past years' : old ? `${old.year} results` : board.name;
+  document.title = board.name; $('title').replaceChildren(el('span', '', heading));
+  show('home', home); show('slogan', home); show('yearPick', list); show('results', screen === 'year'); show('backBtn', !home);
+  $('backBtn').textContent = old && !list ? 'Back to past years' : 'Back to home';
+  show('viewBtn', !!admin && !home); $('viewBtn').textContent = asGroup ? 'Back to my view' : 'See what coworkers see';
+  if (home) {
+    $('nowSub').textContent = `${thisYear}. ${potText(board)}`;
+    $('thenSub').textContent = past.length ? `See results from ${past.length === 1 ? past[0].year : `${past.at(-1).year} to ${past[0].year}`}` : 'No past years yet';
+    return;
+  }
+  if (list) {
+    $('yearPick').replaceChildren(...past.map(y => { const t = el('button', 'big then', y.year); t.type = 'button'; t.dataset.year = y.year; const w = winText(y); if (w) t.append(el('small', '', w)); return t; }));
+    if (!past.length) $('yearPick').append(el('p', '', admin && !asGroup ? 'Add earlier results in the Years tab and they’ll show up here.' : 'No past years have been shared yet.'));
+    return;
+  }
+  show('axis', !admin || asGroup); show('when', !old);
   $('when').textContent = whenText(board);
-  const ppl = board.people.map(p => ({ ...p, now: p.pts.length ? p.pts.at(-1)[1] : 0 })).sort((a, b) => b.now - a.now || a.name.localeCompare(b.name));
+  const ppl = b.people.map(p => { const done = !old || p.pts.at(-1)?.[0] === 'end'; return { ...p, done, now: done && p.pts.length ? p.pts.at(-1)[1] : 0 }; })
+    .sort((x, y) => y.done - x.done || y.now - x.now || x.name.localeCompare(y.name));
+  $('pot').textContent = old ? winText(old) || 'Nobody finished with a loss' : potText(board);
   const box = $('board'); box.textContent = ''; $('axis').textContent = '';
   if (!ppl.length) { box.append(el('p', '', admin ? 'Add people to start the board.' : 'Nobody has been added yet. Check back after the first weigh-in.')); $('foot').textContent = ''; return; }
+  if (admin && !asGroup) return renderTable(old);
   const max = Math.max(5, Math.ceil(ppl[0].now + 0.5)), every = max > 12 ? 5 : max > 6 ? 2 : 1;
   for (let i = 0; i <= max; i += every) { const s = el('span', '', i + '%'); s.style.left = i / max * 100 + '%'; $('axis').append(s); }
   ppl.forEach(p => {
     const rank = ppl.findIndex(q => q.now === p.now) + 1, d = el('details', 'person' + (rank === 1 && p.now > 0 ? ' leader' : ''));
     const s = el('summary'), top = el('div', 'top');
-    top.append(el('span', 'rank', p.now > 0 ? rank : ''), el('span', 'name', p.name), p.now > 0 ? el('span', 'pct', p.now.toFixed(2) + '%') : el('span', 'pct none', p.pts.length > 1 ? 'No loss yet' : p.pts.length ? 'Weighed in' : 'Not weighed yet'));
+    top.append(el('span', 'rank', p.now > 0 ? rank : ''), el('span', 'name', p.name), p.now > 0 ? el('span', 'pct', p.now.toFixed(2) + '%') : el('span', 'pct none', !p.done ? 'No final weigh-in' : old ? 'No loss' : p.pts.length > 1 ? 'No loss yet' : p.pts.length ? 'Weighed in' : 'Not weighed yet'));
     const beam = el('div', 'beam'), rail = el('div', 'rail');
     const tape = el('span', 'tape'); tape.style.width = `calc(${p.now / max * 100}% + 14px)`; rail.append(tape);
     for (let i = 0; i <= max * 2; i++) { const n = el('i', (i % 2 ? '' : 'big') + (i / 2 > p.now ? ' off' : '')); n.style.left = i / max * 50 + '%'; rail.append(n); }
     const po = el('span', 'poise'); po.style.left = p.now / max * 100 + '%'; rail.append(po); beam.append(rail); s.append(top, beam);
     const ul = el('ul', 'hist');
-    STAGES.forEach(([k, label]) => { const v = p.pts.find(x => x[0] === k), li = el('li');
-      li.append(el('span', '', `${label}, ${fmtDate(board[k])}`), el('span', '', !v ? 'Not weighed' : k === 'start' ? 'Weighed in' : v[1] ? v[1].toFixed(2) + '%' : 'No loss yet')); ul.append(li); });
+    STAGES.forEach(([k, label]) => { const v = p.pts.find(x => x[0] === k), li = el('li'); if (old && !v) return;
+      li.append(el('span', '', old ? label : `${label}, ${fmtDate(board[k])}`), el('span', '', !v ? 'Not weighed' : k === 'start' ? 'Weighed in' : v[1] ? v[1].toFixed(2) + '%' : old ? 'No loss' : 'No loss yet')); ul.append(li); });
     d.append(s, ul); box.append(d);
   });
   $('foot').textContent = 'Ranked by percent of starting weight lost. Tap a name to see each weigh-in.';
@@ -336,6 +425,61 @@ function renderPeople() {
   });
 }
 function renderSettings() { $('eName').value = admin.name; $('eStart').value = admin.start; $('eMid').value = admin.mid; $('eEnd').value = admin.end; $('eFee').value = admin.fee; $('eGroup').value = admin.groupPw; $('eHint').value = admin.hint || ''; }
+
+function renderYears() {
+  const box = $('yRows'); box.textContent = '';
+  const list = [...(admin.past || [])].sort((x, y) => y.year - x.year);
+  if (!list.length) box.append(el('p', 'soft', 'None yet.'));
+  list.forEach(y => {
+    const row = el('div', 'row'), l = el('div', '', y.year), acts = el('div', 'acts'), ed = el('button', 'plain', 'Edit'), rm = el('button', 'plain', 'Remove');
+    row.style.gridTemplateColumns = '1fr auto'; l.style.fontWeight = 600; ed.type = rm.type = 'button';
+    l.append(el('small', '', `${y.people.length} ${y.people.length === 1 ? 'person' : 'people'}, ${y.shared ? 'coworkers can see it' : 'only you can see it'}`));
+    ed.onclick = () => { editing = y.year; $('yYear').value = y.year; $('yShare').checked = y.shared; $('yText').value = y.people.map(lineOf).join('\n'); say('yearMsg', `Editing ${y.year}.`); $('yText').focus(); };
+    rm.onclick = async () => {
+      if (!rm.dataset.sure) { rm.dataset.sure = 1; rm.textContent = 'Really remove?'; return; }
+      rm.disabled = true; rm.textContent = 'Removing…';
+      try { await change(a => { a.past = (a.past || []).filter(q => q.year !== y.year); }); if (editing === y.year) { editing = null; $('yearForm').reset(); } renderAll(); say('yearMsg', `Removed ${y.year}.`); }
+      catch (e) { say('yearMsg', e.message, true); renderYears(); }
+    };
+    acts.append(ed, rm); row.append(l, acts); box.append(row);
+  });
+}
+const lineOf = p => p.pct != null ? `${p.name}, ${p.pct}%` : [p.name, p.w.start, p.w.mid ?? '-', p.w.end ?? '-'].join(', ');
+/* Reads one pasted line. Returns a person, or a message saying what to fix. */
+function parseLine(line) {
+  const m = line.trim().match(/^(.*?[^\s,;:])[\s,;:]+((?:-?\d+(?:\.\d+)?\s?%?|[-–—])(?:[\s,;]+(?:\d+(?:\.\d+)?|[-–—]))*)$/);
+  if (!m) return `Check this line: ${line.trim()}`;
+  const name = m[1], v = m[2].replace(/\s+%/, '%').split(/[\s,;]+/);
+  if (v.length === 1) {
+    if (!v[0].endsWith('%')) return `${name} has one number. Add a second weight, or a % sign if it’s the percent lost.`;
+    const pct = parseFloat(v[0]); return Math.abs(pct) < 60 ? { name, pct } : `Check ${name}’s percent.`;
+  }
+  if (v.length > 3) return `${name} has more than three weights.`;
+  const n = v.map(x => /^[-–—]$/.test(x) ? null : lb(x) ?? NaN);
+  if (n.some(Number.isNaN)) return `Check ${name}’s weights. Use pounds, like 182.4.`;
+  if (n[0] == null) return `${name} needs a starting weight.`;
+  const w = { start: n[0] }; if (n.length === 3 && n[1] != null) w.mid = n[1]; if (n.at(-1) != null) w.end = n.at(-1);
+  return { name, w };
+}
+$('viewBtn').onclick = () => { asGroup = !asGroup; board = toBoard(admin, !asGroup); renderBoard(); scrollTo(0, 0); };
+$('yearPick').onclick = e => { const t = e.target.closest('[data-year]'); if (t) go('year', +t.dataset.year); };
+$('nowBtn').onclick = () => go('year');
+$('thenBtn').onclick = () => go('past');
+$('backBtn').onclick = () => viewYear ? go('past') : go('home');
+$('yearForm').onsubmit = async e => {
+  e.preventDefault();
+  const year = +$('yYear').value.trim(), shared = $('yShare').checked, was = editing;
+  if (!/^20\d\d$/.test($('yYear').value.trim())) return say('yearMsg', 'Enter the year as four digits, like 2025.', true);
+  if (year === +admin.end.slice(0, 4)) return say('yearMsg', `${year} is the current challenge. Use the Weigh-in tab for it.`, true);
+  if (year !== was && (admin.past || []).some(y => y.year === year)) return say('yearMsg', `${year} is already saved. Tap Edit next to it to change it.`, true);
+  const people = $('yText').value.split('\n').filter(l => l.trim()).map(parseLine), bad = people.find(p => typeof p === 'string');
+  if (bad) return say('yearMsg', bad, true);
+  if (!people.length) return say('yearMsg', 'Add at least one person.', true);
+  const ok = await saving(e.target, 'yearMsg', `Saved ${year} with ${people.length} ${people.length === 1 ? 'person' : 'people'}. It’s now under Past years.`, a => {
+    a.past = (a.past || []).filter(y => y.year !== year && y.year !== was); a.past.push({ year, shared, people });
+  });
+  if (ok) { editing = null; e.target.reset(); screen = 'year'; viewYear = year; asGroup = false; board = toBoard(admin, true); renderBoard(); }
+};
 
 let warned = '';
 $('stages').onchange = e => { stage = e.target.value; weighRows(); say('weighMsg', ''); warned = ''; };
@@ -387,7 +531,7 @@ $('setupForm').onsubmit = async e => {
     const salt = newSalt(); adminKey = await makeKey(pw, salt);
     vault = await sealAll(a, adminKey, salt);
     await writeGh(a.token, vault, undefined, 'Set up challenge');
-    admin = a; board = toBoard(a); enter();
+    admin = a; board = toBoard(a, !asGroup); enter();
   } catch (err) { say('setupMsg', err.message, true); } finally { btn.disabled = false; }
 };
 $('lockForm').onsubmit = async e => {
@@ -396,10 +540,10 @@ $('lockForm').onsubmit = async e => {
 };
 $('hintBtn').onclick = () => { $('hintText').textContent = vault.hint || 'No hint was set. Ask whoever runs the challenge.'; show('hintText', $('hintText').classList.contains('hidden')); };
 $('lockBtn').onclick = () => { try { sessionStorage.removeItem('wc-pw'); } catch (e) {} location.reload(); };
-$('tabs').onclick = e => { if (e.target.dataset.tab) tab(e.target.dataset.tab); };
+$('tabs').onclick = e => { const t = e.target.dataset.tab; if (t === 'board') { asGroup = false; board = toBoard(admin, true); go('home'); } else if (t) tab(t); };
 
 (async () => {
-  if (window.DEMO) { admin = window.DEMO; board = toBoard(admin); show('lockBtn', false); return enter(); }
+  if (window.DEMO) { admin = window.DEMO; board = toBoard(admin, !asGroup); show('lockBtn', false); return enter(); }
   let r;
   try { r = await fetch(`${FILE}?t=${Date.now()}`, { cache: 'no-store' }); if (!r.ok && r.status !== 404) throw 0; }
   catch (e) { show('lock', true); return say('lockMsg', 'The page couldn’t load. Check your connection and reload.', true); }
