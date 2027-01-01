@@ -59,10 +59,14 @@
   button.big b { display:flex; align-items:center; justify-content:space-between; background:#fff; color:var(--ink); border-radius:12px; padding:14px 18px; font:600 19px/1.2 Barlow,"Avenir Next","Segoe UI",sans-serif; }
   button.big b::after { content:""; width:11px; height:11px; border:solid var(--red); border-width:3px 3px 0 0; transform:rotate(45deg); margin-right:4px; }
   .now { background:var(--red); box-shadow:0 7px 0 var(--reddeep); } .then { background:#222; box-shadow:0 7px 0 #000; }
+  button.who { background:#fff; color:var(--ink); border:3px solid var(--ink); box-shadow:0 7px 0 var(--ink); } button.who b { background:var(--ink); color:#fff; } button.who b::after { border-color:#fff; }
   button.big:active { transform:translateY(5px); box-shadow:0 2px 0 #000; } button.big:focus-visible { outline-color:var(--ink); outline-offset:10px; }
   .years button.big { display:grid; grid-template-columns:1fr auto; align-items:center; column-gap:14px; padding:20px 20px 20px 24px; margin-bottom:22px; }
   .years button.big small { grid-row:2; margin:8px 0 0; } .years button.big b { grid-column:2; grid-row:1/3; gap:10px; }
   textarea { width:100%; min-height:190px; padding:10px 12px; font:inherit; color:inherit; border:1.5px solid var(--notch); border-radius:4px; }
+  #trend h2 { font-size:34px; margin:26px 0 2px; } #trend table { margin:14px 0 26px; } #trend td:first-child { font-weight:600; }
+  #trendRead { min-height:26px; margin:0 0 6px; font-weight:500; font-variant-numeric:tabular-nums; }
+  #trend svg { display:block; width:100%; height:auto; touch-action:pan-y; } #trend svg text { font:500 13px Barlow,"Avenir Next","Segoe UI",sans-serif; fill:var(--soft); font-variant-numeric:tabular-nums; } #trend svg .end { fill:var(--ink); font-weight:600; font-size:14px; }
   select { width:100%; min-height:48px; padding:10px 12px; font:inherit; color:inherit; background:#fff; border:1.5px solid var(--notch); border-radius:4px; }
   .qlist { list-style:none; margin:20px 0 0; padding:0; border-top:3px solid var(--ink); } .qlist li { padding:14px 0 6px; border-bottom:1px solid var(--notch); overflow-wrap:anywhere; }
   .qlist .acts { align-items:center; flex-wrap:wrap; gap:0 20px; } .qlist .on { color:var(--red); font-weight:600; }
@@ -148,6 +152,13 @@
     <div id="home">
       <button class="big now" id="nowBtn" type="button">Current year<small id="nowSub"></small><b id="nowGo"></b></button>
       <button class="big then" id="thenBtn" type="button">Past years<small id="thenSub"></small><b>Choose a year</b></button>
+      <button class="big who" id="whoBtn" type="button">Weight trends<small>See one person’s weight across the years</small><b>Choose a person</b></button>
+    </div>
+    <div id="trend" class="hidden">
+      <label for="whoPick">Person</label>
+      <select id="whoPick"></select>
+      <p id="whoHelp" class="help"></p>
+      <div id="whoOut"></div>
     </div>
     <div id="yearPick" class="years"></div>
     <div id="results">
@@ -253,7 +264,7 @@ const lb = s => { const n = parseFloat(String(s).trim().replace(',', '.')); retu
 
 /* The vault holds two locked boxes. "board" opens with the coworker password and has
    names and percentages, plus weights for past years the organizer shares. "admin" opens with the organizer password and has weights. */
-let asGroup = false, screen = 'home', details = true, viewYear = null, editing = null, stage = 'start', vault = null, admin = null, adminKey = null, board = null;
+let asGroup = false, screen = 'home', who = '', details = true, viewYear = null, editing = null, stage = 'start', vault = null, admin = null, adminKey = null, board = null;
 
 const groupNorm = p => p.trim().toLowerCase();
 async function makeKey(pw, salt) {
@@ -405,12 +416,72 @@ function go(to, year, back) {
   if (!back) try { history.pushState({ to, year }, ''); } catch (e) {}
 }
 addEventListener('popstate', e => { if (board) go(e.state?.to || 'home', e.state?.year, true); });
+/* Joins one person's entries across years. "Dan", "Dan R." and "Dan Reichenbach" count as the same
+   person only when a single full name fits; anything unclear stays separate. */
+function everyone() {
+  const all = (board.past || []).flatMap(y => y.people.map(p => ({ year: y.year, name: p.name, w: p.w || {}, pct: p.pct })));
+  if (admin && !asGroup) admin.people.forEach(p => { if (p.w.start != null) all.push({ year: +admin.end.slice(0, 4), name: p.name, w: p.w, pct: null }); });
+  const split = n => { const t = n.trim().replace(/\.+$/, '').replace(/\s+/g, ' ').toLowerCase(), i = t.indexOf(' '); return i < 0 ? [t, ''] : [t.slice(0, i), t.slice(i + 1)]; };
+  const lasts = {}; all.forEach(e => { [e.f, e.l] = split(e.name); (lasts[e.f] ??= new Set()).add(e.l); });
+  const people = new Map();
+  [...all].sort((a, b) => b.l.length - a.l.length).forEach(e => {
+    const fits = [...lasts[e.f]].filter(l => l.startsWith(e.l) && ![...lasts[e.f]].some(m => m !== l && m.startsWith(l)));
+    let key = e.f + ' ' + (fits.length === 1 ? fits[0] : e.l);
+    if (people.get(key)?.rows.some(x => x.year === e.year)) key = e.f + ' ' + e.l + ' #' + e.year;
+    if (!people.has(key)) people.set(key, { key, name: e.name, rows: [] });
+    people.get(key).rows.push(e);
+  });
+  return [...people.values()].map(p => ({ ...p, rows: p.rows.sort((a, b) => a.year - b.year) })).sort((a, b) => a.name.localeCompare(b.name));
+}
+function renderTrend() {
+  const ppl = everyone(), sel = $('whoPick'), out = $('whoOut'); out.textContent = '';
+  const span = p => p.rows.length === 1 ? p.rows[0].year : `${p.rows.length} years`;
+  sel.replaceChildren(new Option(ppl.length ? 'Choose a person' : 'Nobody to show yet', ''), ...ppl.map(p => new Option(`${p.name} (${span(p)})`, p.key)));
+  sel.disabled = !ppl.length;
+  const p = ppl.find(x => x.key === who); sel.value = p ? who : '';
+  $('whoHelp').textContent = !ppl.length ? (admin && !asGroup ? 'Add past results in the Years tab first.' : 'No past years have been shared yet.')
+    : admin && !asGroup ? 'Someone listed twice? Open Years, tap Edit, and spell their name the same way each year.' : 'This year’s weights aren’t included.';
+  if (!p) return;
+  const pts = p.rows.flatMap(e => STAGES.filter(([k]) => e.w[k] != null).map(([k, label], _, a) => ({ year: e.year, k, label, v: e.w[k] })));
+  out.append(el('h2', '', p.name));
+  if (pts.length > 1) { const d = Math.round((pts.at(-1).v - pts[0].v) * 10) / 10; out.append(el('p', 'soft', `${d ? `${d < 0 ? 'Down' : 'Up'} ${Math.abs(d)} lb` : 'No change'} from the first weigh-in in ${pts[0].year} to the latest in ${pts.at(-1).year}.`)); }
+  const t = el('table'), head = el('thead'), body = el('tbody'), hr = el('tr');
+  ['Year', 'Start', 'Mid', 'Final', '% lost'].forEach(h => { const c = el('th', '', h); c.scope = 'col'; hr.append(c); });
+  p.rows.forEach(e => { const tr = el('tr'), pc = e.pct ?? (e.w.end != null ? Math.round((e.w.start - e.w.end) / e.w.start * 10000) / 100 : null);
+    tr.append(el('td', '', e.year), ...['start', 'mid', 'end'].map(k => el('td', '', e.w[k] ?? '–')), el('td', '', pc == null ? '–' : pc.toFixed(2).replace('-', '−') + '%')); body.append(tr); });
+  head.append(hr); t.append(head, body); out.append(t);
+  if (pts.length > 1) drawTrend(out, p, pts);
+  else out.append(el('p', 'soft', 'The graph needs at least two weigh-ins.'));
+}
+function drawTrend(out, p, pts) {
+  const NS = 'http://www.w3.org/2000/svg', W = 360, H = 270, L = 38, R = 12, T = 24, B = 30;
+  const mk = (tag, at, text) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (text != null) e.textContent = text; return e; };
+  const y0 = pts[0].year, n = pts.at(-1).year - y0 + 1, band = (W - L - R) / n;
+  let lo = Math.min(...pts.map(q => q.v)), hi = Math.max(...pts.map(q => q.v));
+  const step = [1, 2, 5, 10, 20, 50, 100].find(s => (hi - lo) / s <= 4) || 200; lo = Math.floor((lo - step * .3) / step) * step; hi = Math.ceil((hi + step * .3) / step) * step;
+  const X = q => L + band * (q.year - y0 + { start: .14, mid: .5, end: .86 }[q.k]), Y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+  const svg = mk('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `Line graph of ${p.name}’s weight in pounds, ${pts[0].v} in ${y0} to ${pts.at(-1).v} in ${pts.at(-1).year}` });
+  for (let v = lo; v <= hi; v += step) svg.append(mk('line', { x1: L, x2: W - R, y1: Y(v), y2: Y(v), stroke: '#dedede' }), mk('text', { x: L - 7, y: Y(v) + 4, 'text-anchor': 'end' }, v));
+  for (let i = 0; i < n; i++) svg.append(mk('text', { x: L + band * (i + .5), y: H - 8, 'text-anchor': 'middle' }, n > 8 ? `’${String(y0 + i).slice(2)}` : y0 + i));
+  for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], same = a.year === b.year;
+    svg.append(mk('line', { x1: X(a), y1: Y(a.v), x2: X(b), y2: Y(b.v), stroke: same ? '#c8102e' : '#8a8a8a', 'stroke-width': same ? 3 : 1.5, 'stroke-linecap': 'round', ...(same ? {} : { 'stroke-dasharray': '3 4' }) })); }
+  pts.forEach(q => svg.append(mk('circle', { cx: X(q), cy: Y(q.v), r: 4.5, fill: '#c8102e', stroke: '#fff', 'stroke-width': 1.5 })));
+  const first = pts[0], last = pts.at(-1);
+  svg.append(mk('text', { class: 'end', x: X(first) - 6, y: Y(first.v) - 11 }, first.v), mk('text', { class: 'end', x: X(last) + 6, y: Y(last.v) + (pts.at(-2).v > last.v ? 20 : -11), 'text-anchor': 'end' }, last.v));
+  const ring = mk('circle', { r: 8, fill: 'none', stroke: '#111', 'stroke-width': 2, visibility: 'hidden' }); svg.append(ring);
+  const read = el('p', '', 'Tap a dot to see the weight.'); read.id = 'trendRead'; read.setAttribute('aria-live', 'polite');
+  const near = e => { const b = svg.getBoundingClientRect(), x = (e.clientX - b.left) / b.width * W, y = (e.clientY - b.top) / b.height * H;
+    const q = pts.reduce((m, c) => Math.hypot(X(c) - x, (Y(c.v) - y) * .4) < Math.hypot(X(m) - x, (Y(m.v) - y) * .4) ? c : m);
+    ring.setAttribute('cx', X(q)); ring.setAttribute('cy', Y(q.v)); ring.setAttribute('visibility', 'visible'); read.textContent = `${q.year} ${q.label.toLowerCase()}: ${q.v} lb`; };
+  svg.onpointerdown = svg.onpointermove = near;
+  out.append(read, svg, el('p', 'help', 'Weight in pounds. Red lines are during a challenge. Dashed gray lines are the time in between.'));
+}
 function renderBoard() {
   const past = board.past || [], old = past.find(y => y.year === viewYear), b = old || board, thisYear = +board.end.slice(0, 4);
   if (screen === 'year' && viewYear && !old) { screen = 'past'; viewYear = null; }
-  const home = screen === 'home', list = screen === 'past', heading = home ? board.name : list ? 'Past years' : old ? `${old.year} results` : board.name;
+  const home = screen === 'home', list = screen === 'past', trend = screen === 'trend', heading = home ? board.name : trend ? 'Weight trends' : list ? 'Past years' : old ? `${old.year} results` : board.name;
   document.title = board.name; $('title').replaceChildren(el('span', '', heading));
-  show('home', home); show('slogan', home); $('band').className = home ? 'band' : ''; show('yearPick', list); show('results', screen === 'year'); show('backBtn', !home);
+  show('home', home); show('slogan', home); $('band').className = home ? 'band' : ''; show('yearPick', list); show('trend', trend); show('results', screen === 'year'); show('backBtn', !home);
   $('backBtn').textContent = old && !list ? 'Back to past years' : 'Back to home';
   show('viewBtn', !!admin && !home && !(old && !list)); $('viewBtn').textContent = asGroup ? 'Back to my view' : 'See what coworkers see';
   if (home) {
@@ -419,6 +490,7 @@ function renderBoard() {
     $('thenSub').textContent = past.length ? `See results from ${past.length === 1 ? past[0].year : `${past.at(-1).year} to ${past[0].year}`}` : 'No past years yet';
     return;
   }
+  if (trend) return renderTrend();
   if (list) {
     $('yearPick').replaceChildren(...past.map(y => { const t = el('button', 'big then', y.year); t.type = 'button'; t.dataset.year = y.year; const w = winText(y); if (w) t.append(el('small', '', w)); t.append(el('b', '', 'Open')); return t; }));
     if (!past.length) $('yearPick').append(el('p', '', admin && !asGroup ? 'Add earlier results in the Years tab and they’ll show up here.' : 'No past years have been shared yet.'));
@@ -554,6 +626,8 @@ $('viewBtn').onclick = () => { asGroup = !asGroup; board = toBoard(admin, !asGro
 $('yearPick').onclick = e => { const t = e.target.closest('[data-year]'); if (t) go('year', +t.dataset.year); };
 $('detailBtn').onclick = () => { details = !details; renderBoard(); };
 $('nowBtn').onclick = () => go('year');
+$('whoBtn').onclick = () => go('trend');
+$('whoPick').onchange = e => { who = e.target.value; renderTrend(); };
 $('thenBtn').onclick = () => go('past');
 $('backBtn').onclick = () => viewYear ? go('past') : go('home');
 $('yearForm').onsubmit = async e => {
